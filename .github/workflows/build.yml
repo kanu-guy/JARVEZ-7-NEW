@@ -1,0 +1,58 @@
+name: Build JARVEZ 7.0 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Download Project
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y \
+            git zip unzip \
+            build-essential \
+            libffi-dev \
+            libssl-dev \
+            python3-pip \
+            python3-venv
+
+      - name: Setup Python
+        run: |
+          python3 -m pip install --user \
+            buildozer \
+            cython==0.29.33
+
+      - name: Create Build Configuration
+        run: |
+          rm -f buildozer.spec
+          ~/.local/bin/buildozer init
+          sed -i 's/^title = .*/title = JARVEZ 7.0/' buildozer.spec
+          sed -i 's/^package.name = .*/package.name = jarvez7/' buildozer.spec
+          sed -i 's/^package.domain = .*/package.domain = org.jarvez/' buildozer.spec
+          sed -i 's/^requirements = .*/requirements = python3,kivy,requests/' buildozer.spec
+          sed -i 's/^android.permissions = .*/android.permissions = INTERNET,RECORD_AUDIO/' buildozer.spec
+
+      - name: Build APK
+        run: |
+          ~/.local/bin/buildozer android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVEZ-7-APK
+          path: bin/*.apk
